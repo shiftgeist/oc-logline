@@ -1,0 +1,6 @@
+[tools]
+air = "1.67"
+go = "1.27"
+
+[tasks.dev]
+run = "air ."
