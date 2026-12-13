@@ -1,6 +1,35 @@
 [tools]
-air = "1.67"
 go = "1.27"
 
 [tasks.dev]
-run = "air ."
+description = "Watch Go files and rebuild/restart oc-logline"
+shell = "sh -c"
+run = "watchexec -n --no-process-group -r -c=reset -e go,mod -- sh -c 'go build -o tmp/oc-logline . && exec ./tmp/oc-logline \"$@\"' _"
+
+[tasks.start]
+description = "Run oc-logline"
+run = "go run ."
+
+[tasks.build]
+description = "Build binary into tmp/oc-logline"
+run = "go build -o tmp/oc-logline ."
+
+[tasks.install]
+description = "Install oc-logline into GOPATH/bin"
+run = "go install ."
+
+[tasks.test]
+description = "Run all tests"
+run = "go test -count=1 ./..."
+
+[tasks.vet]
+description = "Run go vet"
+run = "go vet ./..."
+
+[tasks.check]
+description = "Run vet and tests"
+depends = ["vet", "test"]
+
+[tasks.tidy]
+description = "Tidy Go module dependencies"
+run = "go mod tidy"

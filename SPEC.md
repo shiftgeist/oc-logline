@@ -1,19 +1,20 @@
 # oc-logline
 
-A Bubble Tea v2 TUI for browsing OpenCode message history in a `git log --graph --oneline` style feed across sessions and projects, with direct session handover into `opencode`.
+A `git log` for OpenCode message history across sessions and projects, with an optional interactive Bubble Tea v2 TUI (`-i`) for searching and handing over into `opencode`.
 
 ## Goals
 
-- Render OpenCode messages chronologically across combined sessions using a `git log --graph --oneline` layout.
+- Render OpenCode messages chronologically across combined sessions in `git log` style, supporting `--oneline` and `--graph` independently.
+- Behave like `git log` by default: page output on a TTY (unless `--no-pager` / `--no-page`), or emit plain text without ANSI escapes when piped.
 - Default to the current project (based on `cwd`), with an option to include all projects.
-- Let the user filter/search messages and hand over from any selected message straight into `opencode --session <id>`.
-- Keep data retrieval behind a source interface so non-OpenCode session sources (like Claude Code, Codex, etc.) can be added later without coupling the TUI to SQLite.
+- Provide an interactive TUI (`-i` / `--interactive`) to filter/search messages, toggle views, and hand over from any selected message straight into `opencode --session <id>`.
+- Keep data retrieval behind a source interface so non-OpenCode session sources (like Claude Code, Codex, etc.) can be added later without coupling rendering or the TUI to SQLite.
 
 ## Non-Goals (v1)
 
 - Parsers for tools other than OpenCode
 - Sending prompts or editing sessions
-- Expanding/collapsing full message bodies
+- Expanding/collapsing entries in `--oneline` mode
 - Displaying tool calls or reasoning blocks
 - Live auto-updating / tailing (manual refresh only)
 
@@ -35,41 +36,63 @@ A Bubble Tea v2 TUI for browsing OpenCode message history in a `git log --graph 
     - Forked session (`fork_session_id` + `fork_boundary.messageID`) branches from the target session at the fork point.
   - **Project scoping:** Matches `cwd` against `project.worktree`, `project_directory.directory`, and `session_v2.directory`.
 
-## Display Format
+## Display Formats
 
-One row per message, modeled after:
+### Default (`git log` mode)
 
-```
-git log --graph --format='%h %C(auto)%d%C(reset) %s %C(dim)(%an, %ar)%C(reset)'
-```
+```text
+session <session-id> (<session-title>)
+Author: <author>
+Date:   <Mon Jan 2 15:04:05 2006 -0700>
 
-Each line shows:
-
-```
-<graph> <short-session-id> (<session-title>) <message-excerpt> (<author>, <relative-time>)
+    <message body>
 ```
 
-- **Graph:** Multi-session rail graph (`*`, `|`, `/`, `\`) showing combined sessions, subagent branches, and forks over time.
-- **Short session ID:** Truncated `session_v2.id` (without or after `ses_` prefix so it remains distinct).
-- **Session title:** `session_v2.title` (plus project name when `--all` is active).
-- **Message excerpt:** Single-line, whitespace-collapsed, truncated to fit terminal width.
+When `--all` is active, `[<project>]` is included before `(<session-title>)`.
+
+### `--oneline`
+
+```text
+<short-session-id> (<session-title>) <message-excerpt> (<author>, <relative-time>)
+```
+
+- **Short session ID:** Truncated `session_v2.id` (after `ses_` prefix).
+- **Session title:** `session_v2.title` (with `[<project>]` when `--all` is active).
+- **Message excerpt:** Single-line, whitespace-collapsed (truncated to terminal width on TTYs).
 - **Author & time:** Dimmed `(you, 5m ago)` or `(claude-sonnet-5, 5m ago)`.
+
+### `--graph`
+
+Prepends a multi-session rail graph (`●`, `│`, `├`, `┤`, `┼`, `/`, `\`) to either default multi-line entries (with continuation rails down every line of the entry) or `--oneline` rows.
 
 ## CLI Interface
 
-```
-oc-logline [--all] [--user]
+```text
+oc-logline [--all] [--user] [--oneline] [--graph] [-i | --interactive] [--no-pager | --no-page]
 ```
 
 - `--all`: Show sessions across all projects instead of scoping to the current project.
-- `--user`: Start with only `user` messages shown.
+- `--user`: Show only `user` messages.
+- `--oneline`: Render one line per message.
+- `--graph`: Draw session branch/fork rails.
+- `-i`, `--interactive`: Launch the interactive Bubble Tea v2 TUI.
+- `--no-pager`, `--no-page`: Print directly to stdout without invoking a pager.
 
-## TUI Controls
+## Pager & Output Behavior
+
+- Without `-i`, when stdout is a TTY and `--no-pager`/`--no-page` is not set, output is colored and piped to `$PAGER` (defaulting to `less` with `LESS=FRX` when `LESS` is unset).
+- When stdout is not a TTY (e.g. piped or redirected), output is uncolored plain text with no pager.
+
+## Interactive TUI Controls (`-i` / `--interactive`)
 
 | Key | Action |
 | --- | --- |
 | `j` / `k`, `↑` / `↓` | Move selection |
+| `PgUp` / `PgDn`, `Ctrl+U` / `Ctrl+D` | Half-page scroll |
+| `g` / `G` | Jump to top / bottom |
 | `/` | Filter messages by text search |
+| `o` | Toggle `--oneline` mode |
+| `t` | Toggle `--graph` rails |
 | `u` | Toggle `user`-only message filter |
 | `r` | Reload messages from `opencode.db` |
 | `Enter` | Hand over to `opencode --session <id>` in the session's directory and exit `oc-logline` |
@@ -77,4 +100,4 @@ oc-logline [--all] [--user]
 
 ## Handover Behavior
 
-Pressing `Enter` on a message restores the terminal, runs `opencode --session <session_id>` with its working directory set to that session's `directory` (via process replacement / `exec` on Unix or spawning and exiting), and does not return to `oc-logline` when OpenCode closes.
+Pressing `Enter` on a message in `-i` mode restores the terminal, runs `opencode --session <session_id>` with its working directory set to that session's `directory` (via process replacement / `exec` on Unix or spawning and exiting), and does not return to `oc-logline` when OpenCode closes.
