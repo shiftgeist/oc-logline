@@ -29,7 +29,7 @@ A `git log` for OpenCode message history across sessions and projects, with an o
 - Reads `~/.local/share/opencode/opencode.db` in read-only mode (respecting XDG data dir if set).
 - Queries v2 tables (`session_v2`, `session_message`, `session_part`, `project`, `project_directory`), which already include migrated v1 sessions:
   - **Messages:** Only `user` and `assistant` messages that contain text (`user`: `data.text`; `assistant`: text from `session_part` / `data.content`). Assistant messages with only tool calls and no text are skipped.
-  - **Author:** `you` for `user` messages; model ID (e.g. `data.model.id`) for `assistant` messages.
+  - **Author:** `you` for `user` messages; model ID with non-default variant (e.g. `data.model.id` or `data.model.id#variant`) for `assistant` messages.
   - **Branches:** Derived from `session_v2`:
     - New root session (`parent_id IS NULL` and `fork_session_id IS NULL`) starts a new branch.
     - Subagent child session (`parent_id`) branches from its parent session.

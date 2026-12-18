@@ -40,9 +40,10 @@ type projectRow struct {
 }
 
 type messageData struct {
-	Text    string `json:"text"`
-	Model   struct {
-		ID string `json:"id"`
+	Text  string `json:"text"`
+	Model struct {
+		ID      string `json:"id"`
+		Variant string `json:"variant"`
 	} `json:"model"`
 	Content []struct {
 		Type string `json:"type"`
@@ -425,6 +426,8 @@ func loadMessages(ctx context.Context, db *sql.DB, sessions map[string]logline.S
 			m.Author = md.Model.ID
 			if m.Author == "" {
 				m.Author = "assistant"
+			} else if v := strings.TrimSpace(md.Model.Variant); v != "" && v != "default" {
+				m.Author += "#" + v
 			}
 			m.Text = text
 		default:

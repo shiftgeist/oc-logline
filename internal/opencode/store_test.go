@@ -92,8 +92,8 @@ func setupTestDB(t *testing.T) string {
 	INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data) VALUES
 		('m1', 'ses_a1', 'user', 1, 100, 100, '{"text":"hello alpha"}'),
 		('m2', 'ses_a1', 'assistant', 2, 110, 110, '{"model":{"id":"claude-sonnet-5"},"content":[{"type":"tool","name":"bash"}]}'),
-		('m3', 'ses_a1', 'assistant', 3, 120, 120, '{"model":{"id":"claude-sonnet-5"},"content":[{"type":"text","text":"inline content reply"}]}'),
-		('m4', 'ses_a_sub', 'assistant', 1, 210, 210, '{"model":{"id":"gpt-6.2-sol"},"content":[]}'),
+		('m3', 'ses_a1', 'assistant', 3, 120, 120, '{"model":{"id":"claude-sonnet-5","variant":"default"},"content":[{"type":"text","text":"inline content reply"}]}'),
+		('m4', 'ses_a_sub', 'assistant', 1, 210, 210, '{"model":{"id":"gpt-6.2-sol","variant":"high"},"content":[]}'),
 		('m5', 'ses_a_fork', 'user', 1, 260, 260, '{"text":"fork prompt"}'),
 		('m6', 'ses_b1', 'user', 1, 600, 600, '{"text":"beta prompt"}'),
 		('m7', 'ses_global', 'user', 1, 170, 170, '{"text":"scratch prompt"}');
@@ -132,11 +132,14 @@ func TestStoreLoadCurrentProject(t *testing.T) {
 	if feed.Messages[1].Text != "part one part two" {
 		t.Fatalf("expected combined session_part text, got %q", feed.Messages[1].Text)
 	}
-	if feed.Messages[1].Author != "gpt-6.2-sol" || feed.Messages[1].AuthorKind != logline.AuthorAssistant {
+	if feed.Messages[1].Author != "gpt-6.2-sol#high" || feed.Messages[1].AuthorKind != logline.AuthorAssistant {
 		t.Fatalf("unexpected assistant author: %+v", feed.Messages[1])
 	}
 	if feed.Messages[2].Text != "inline content reply" {
 		t.Fatalf("expected inline content text, got %q", feed.Messages[2].Text)
+	}
+	if feed.Messages[2].Author != "claude-sonnet-5" || feed.Messages[2].AuthorKind != logline.AuthorAssistant {
+		t.Fatalf("expected default variant to be omitted from author, got %+v", feed.Messages[2])
 	}
 	if feed.Messages[3].Author != "you" || feed.Messages[3].AuthorKind != logline.AuthorUser {
 		t.Fatalf("unexpected user author: %+v", feed.Messages[3])
