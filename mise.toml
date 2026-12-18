@@ -18,6 +18,10 @@ run = "go build -o tmp/oc-logline ."
 description = "Install oc-logline into GOPATH/bin"
 run = "go install ."
 
+[tasks.screenshots]
+description = "Generate README screenshots from fake OpenCode data"
+run = "sh scripts/screenshots.sh"
+
 [tasks.test]
 description = "Run all tests"
 run = "go test -count=1 ./..."
